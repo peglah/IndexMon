@@ -47,24 +47,25 @@ Print a summary table of what was merged, what was skipped, and why. Include the
 
 ## Phase 5 — Version proposal
 
-Analyze the merged PR titles to determine the next version bump. The current version can be found by running `git tag --sort=-v:refname | head -1`.
+Find the current version: `git tag --sort=-v:refname | head -1`
 
-Rules for proposing the next version:
-- If any **runtime dependency** had a **major** version bump (e.g. `react` 18→19, `axios` 0→1), propose a **minor** version bump — the app semver is `0.x.y` (pre-1.0), so minor covers any runtime-observable change.
-- If any **runtime dependency** had a **minor** bump (e.g. `lucide-react` 1.17→1.21), propose a **patch** bump.
-- If all merged PRs are **dev dependencies**, **GitHub Actions**, or **patch bumps**, propose a **patch** bump.
+Determine the bump based on what was merged:
 
-Distinguish runtime deps from dev deps by checking `dependencies` vs `devDependencies` in the relevant `package.json`. A PR touching `backend/package.json` is runtime unless the dep name starts with `@types/` or is listed in `devDependencies`. A PR touching `.github/workflows/` or a GitHub Actions dep is infrastructure — no app version effect.
+- **Default**: all dependency bumps produce a **patch** bump (increment `.z` in `vx.y.z`).
+- **Code change detection**: After merging, run `git diff --name-only HEAD~<n>..HEAD` (where `<n>` is the number of merged PRs) to check whether any merged PR touched files outside `package.json` / `package-lock.json` — i.e., actual source code, config, or infrastructure changes.
+  - If **only** dep bump files changed, propose the patch version (e.g. `v1.2.3` → `v1.2.4`).
+  - If **code changes** detected alongside dep bumps, present both options:
+    > Proposing **v1.2.4** (patch). Since the merge includes code changes beyond dependency bumps, **v1.3.0** (minor, `.y` bump) may also be appropriate. Which would you like? (Or type "skip" to skip tagging.)
 
-Present the proposed version (e.g. `v1.8.4`) to the user with the reasoning.
+Present the proposed version to the user with a short summary of what was merged.
 
 ## Phase 6 — Tag (user consent required)
 
 **NEVER push a tag without being explicitly told to.** Say something like:
 
-> All PRs handled. Proposing **v1.8.4** as the next release. Shall I tag and push?
+> All dep bumps merged cleanly. Proposing **v1.2.4** (patch) — or **v1.3.0** (minor) if the code changes warrant it. Which would you like? (Or type "skip".)
 
-Only when the user says yes, run:
+Only when the user says yes to a specific version, run:
 
 ```
 git tag -a v<version> -m "v<version>" && git push origin v<version>
