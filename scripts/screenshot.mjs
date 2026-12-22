@@ -94,7 +94,21 @@ const setupRoutes = (page, iconCache) => {
   return Promise.all([
     page.route('**/api/indexers/icon/*', iconRoute),
     page.route('**/api/auth/login', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ token: 'mock-token' }) });
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+    }),
+    // AuthContext validates the session with GET /api/auth/me on mount. In CI the
+    // real backend answers 401, which trips the axios interceptor (utils/axios.ts)
+    // into a hard redirect to /login, so the dashboard never renders.
+    page.route('**/api/auth/me', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+    }),
+    page.route('**/api/auth/logout', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ message: 'Logged out' }) });
+    }),
+    // DashboardPage calls fetchAndCacheLatest() on mount. Unmocked, the 401 also
+    // trips the axios interceptor, which redirects the whole page to /login.
+    page.route('**/api/indexers/latest', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ indexers: MOCK_INDEXERS, services: MOCK_SERVICES }) });
     }),
     page.route('**/api/indexers', async (route) => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ indexers: MOCK_INDEXERS, services: MOCK_SERVICES }) });
