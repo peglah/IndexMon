@@ -14,11 +14,21 @@ const httpRequestsTotal = new client.Counter({
   labelNames: ['method', 'route', 'status'] as const,
 });
 
+// Express only sets req.route once a route handler runs, and this middleware is
+// registered before the routes — so the route path must be read on finish.
+const routeLabel = (req: Request): string => {
+  const routePath = req.route?.path;
+  if (typeof routePath === 'string' && routePath) {
+    return (req.baseUrl || '') + routePath;
+  }
+  // Requests that matched no route (404s) would otherwise be unbounded.
+  return 'unmatched';
+};
+
 export const httpMetricsMiddleware = (req: Request, res: Response, next: NextFunction) => {
   const end = httpRequestDuration.startTimer();
   res.on('finish', () => {
-    const route = req.route?.path || 'unknown';
-    const labels = { method: req.method, route, status: res.statusCode };
+    const labels = { method: req.method, route: routeLabel(req), status: res.statusCode };
     httpRequestsTotal.inc(labels);
     end(labels);
   });
