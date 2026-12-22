@@ -5,17 +5,13 @@ import reactRefresh from "eslint-plugin-react-refresh";
 
 export default [
   {
-    ignores: [
-      "dist",
-      "node_modules",
-      "node_modules_old",
-      "*.config.js",
-      "*.config.mjs",
-      "*.config.cjs",
-    ],
+    // eslint.config.js is deliberately not ignored: linting it is the point.
+    ignores: ["dist", "node_modules", "node_modules_old"],
   },
   {
-    files: ["**/*.{ts,tsx}"],
+    // Lint build config alongside app sources so an unused or broken import in
+    // it fails the run. The TS parser handles plain JS as well.
+    files: ["**/*.{js,mjs,cjs,ts,tsx}"],
     languageOptions: {
       parser: tsparser,
       parserOptions: {
