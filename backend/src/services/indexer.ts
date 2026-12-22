@@ -95,6 +95,13 @@ const recordMetrics = async (
   services: ServiceStatuses,
   endTimer: () => void
 ): Promise<void> => {
+  // Per-indexer gauges are only set for indexers currently present, so series
+  // for indexers that disappeared upstream would linger with their last value.
+  indexerUp.reset();
+  indexerUptimePercentage.reset();
+  announceAgeSeconds.reset();
+  trackerBufferBytes.reset();
+  trackerRatio.reset();
   pollTotal.inc({ result: "success" });
   endTimer();
   upstreamReachable.set({ service: "prowlarr" }, services.prowlarr.ok ? 1 : 0);
